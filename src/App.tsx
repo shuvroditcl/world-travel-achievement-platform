@@ -75,6 +75,10 @@ function jsonDataMatches(a: unknown, b: unknown): boolean {
 
 
 function App() {
+  const [copyrightYear] = useState(
+    () => new Date().getFullYear()
+  );
+
   const [session, setSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const currentUserIdRef = useRef<string | null>(null);
@@ -107,7 +111,7 @@ function App() {
     setSession(null);
     setActivePage("My Journey");
   };
-  
+
   const [migrationLoading, setMigrationLoading] = useState(false);
   const [migrationMessage, setMigrationMessage] = useState("");
 
@@ -159,7 +163,7 @@ function App() {
       }
 
       const savedData = await loadTravelData(session.user.id);
-      
+
       if (
         !savedData ||
         !jsonDataMatches(
@@ -190,7 +194,7 @@ function App() {
       setMigrationLoading(false);
     }
   };
-  
+
   const handleVerifyCloudData = async () => {
     if (!session?.user.id || migrationLoading) {
       return;
@@ -260,8 +264,8 @@ function App() {
       setMigrationLoading(false);
     }
   };
-  
-  
+
+
   const saveTravelChanges = async (
     updatedStatuses: CountryStatuses,
     updatedDetails: CountryDetailsMap
@@ -301,7 +305,7 @@ function App() {
         throw new Error(
           "A previous travel-data save failed. Reload confirmed data before saving again."
         );
-      }  
+      }
       if (
         currentUserIdRef.current !== userId ||
         travelDataRevisionRef.current !== accountRevision
@@ -479,8 +483,7 @@ function App() {
       setCountryDetails(updatedDetails);
     }
   };
-  // Country-detail cloud saving will be connected after
-  // the WorldMap editing behavior is reviewed.
+
   const recoverTravelData = async (): Promise<void> => {
     const userId = session?.user.id;
 
@@ -557,7 +560,7 @@ setTravelRecoveryLoading(true);
       }
     }
   };
-  
+
   const [activePage, setActivePage] = useState("My Journey");
   const [countryStatuses, setCountryStatuses] =
   useState<CountryStatuses>(() => {
@@ -600,6 +603,51 @@ setTravelRecoveryLoading(true);
   const plannedCountriesCount = Object.values(countryStatuses).filter(
     (status) => status === "planned"
   ).length;
+  const totalWorldCountries = 195;
+
+  const worldExplorationPercentage =
+    (visitedCountriesCount / totalWorldCountries) * 100;
+  const countriesRemainingCount = Math.max(
+    totalWorldCountries - visitedCountriesCount,
+    0
+  );
+  const completedExplorationMilestones = [10, 25, 50, 75, 100].filter(
+    (milestone) => worldExplorationPercentage >= milestone
+  );
+
+  const latestCompletedExplorationMilestone =
+    completedExplorationMilestones.at(-1) ?? 0;
+
+  const nextExplorationMilestone = [10, 25, 50, 75, 100].find(
+    (milestone) => worldExplorationPercentage < milestone
+  ) ?? 100;
+
+  const countriesForNextMilestone = Math.max(
+    Math.ceil((nextExplorationMilestone / 100) * totalWorldCountries) -
+      visitedCountriesCount,
+    0
+  );
+  const nextMilestoneCountryTarget = Math.ceil(
+    (nextExplorationMilestone / 100) * totalWorldCountries
+  );
+
+  const nextMilestoneProgress = Math.min(
+    (visitedCountriesCount / nextMilestoneCountryTarget) * 100,
+    100
+  );
+
+  const explorationMessage =
+  visitedCountriesCount === 0
+    ? "Your adventure starts with your first country!"
+    : worldExplorationPercentage < 10
+      ? "Every journey begins with a single destination. Keep exploring!"
+      : worldExplorationPercentage < 25
+        ? "You're building an amazing travel story!"
+        : worldExplorationPercentage < 50
+          ? "The world is opening up to you. Keep going!"
+          : worldExplorationPercentage < 100
+            ? "What an incredible journey! So much of the world explored."
+            : "You've explored the entire world. Legendary achievement!";
 
   const placesExploredCount = Object.entries(countryDetails)
     .filter(([countryCode]) => countryStatuses[countryCode] === "visited")
@@ -612,7 +660,7 @@ setTravelRecoveryLoading(true);
   .reduce(
     (total, [, details]) => total + (details.cities?.length ?? 0),
     0
-  );  
+  );
 
   const stats = [
   {
@@ -629,6 +677,11 @@ setTravelRecoveryLoading(true);
     label: "Cities visited",
     value: citiesVisitedCount.toString(),
     icon: "🏙️",
+  },
+  {
+    label: "Countries remaining",
+    value: countriesRemainingCount.toString(),
+    icon: "🧭",
   },
   {
     label: "Places explored",
@@ -661,7 +714,7 @@ setTravelRecoveryLoading(true);
       // Clear messages and loading state from the previous account.
       setTravelSaveError("");
       setTravelRecoveryLoading(false);
-      
+
     }
 
     setSession(newSession);
@@ -672,7 +725,7 @@ setTravelRecoveryLoading(true);
       subscription.unsubscribe();
     };
   }, []);
-  
+
   useEffect(() => {
     const userId = session?.user.id;
 
@@ -701,7 +754,7 @@ setTravelRecoveryLoading(true);
         if (cancelled || currentUserIdRef.current !== userId) {
           return;
         }
-        
+
         if (cloudData) {
           pendingTravelDataRef.current = {
             countryStatuses: cloudData.countryStatuses,
@@ -750,9 +803,11 @@ setTravelRecoveryLoading(true);
     (status) => status === "visited"
   ).length;
 
-  const allAttractions = Object.values(countryDetails).flatMap(
-    (details) => details.attractions ?? []
-  );
+  const allAttractions = Object.entries(countryDetails)
+    .filter(
+      ([countryCode]) => countryStatuses[countryCode] === "visited"
+    )
+    .flatMap(([, details]) => details.attractions ?? []);
 
   const milestoneList = [
     {
@@ -797,11 +852,8 @@ setTravelRecoveryLoading(true);
     (item) => item.current < item.target
   );
   const navigation = [
-    "Explore",
     "My Journey",
     "Travel History",
-    "Achievements",
-    "Community",
     ...(session ? ["Logout"] : ["Login / Sign Up"]),
   ];
 
@@ -888,18 +940,17 @@ setTravelRecoveryLoading(true);
         </nav>
 
         <div className="nav-actions">
-          <button className="icon-button" aria-label="Search">
-            ⌕
-          </button>
+
           <button
             className="profile-avatar"
+            disabled={Boolean(session)}
             aria-label={session ? "Signed-in user" : "Sign in"}
             title={session?.user.email ?? "Sign in"}
-            onClick={() => {
-              if (!session) {
-                setActivePage("Auth");
-              }
-            }}
+            onClick={
+              session
+                ? undefined
+                : () => setActivePage("Auth")
+            }
           >
             {session?.user.email
               ? session.user.email
@@ -925,6 +976,7 @@ setTravelRecoveryLoading(true);
           <p>Waiting for your travel data...</p>
         ) : (
           <>
+        {import.meta.env.DEV && (
         <div
           style={{
             padding: "12px 20px",
@@ -939,8 +991,8 @@ setTravelRecoveryLoading(true);
             : session
               ? `Signed in as: ${session.user.email ?? "Unknown user"}`
               : "Not signed in"}
-          
-          {session && (
+
+          {session && import.meta.env.DEV && (
             <div style={{ marginBottom: "20px" }}>
               <button
                 type="button"
@@ -952,7 +1004,7 @@ setTravelRecoveryLoading(true);
                   ? "Migrating travel data..."
                   : "Migrate My Travel Data to Supabase"}
               </button>
-              
+
               <button
                 type="button"
                 onClick={() => void handleVerifyCloudData()}
@@ -975,8 +1027,9 @@ setTravelRecoveryLoading(true);
               )}
             </div>
           )}
-    
+
         </div>
+        )}
       {activePage === "Auth" ? (
         <Auth />
       ) : activePage === "Places Explored" ? (
@@ -1000,8 +1053,8 @@ setTravelRecoveryLoading(true);
           countryDetails={countryDetails}
         />
       ) : activePage === "Add Destination" ? (
-        
-      
+
+
       <AddDestination
         onBack={() => setActivePage("My Journey")}
         onSave={async (
@@ -1166,28 +1219,192 @@ setTravelRecoveryLoading(true);
           </button>
         </section>
 
-        <section className="stats-grid" aria-label="Travel statistics">
-          {stats.map((stat) => (
-            <article
-              className="stat-card"
-              key={stat.label}
-              role="button"
-              tabIndex={0}
-              onClick={() => setActivePage(stat.label)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setActivePage(stat.label);
-                }
+        <section
+          className="world-progress-card"
+          aria-label="World exploration progress"
+        >
+          <div className="world-progress-header">
+            <h2>World Exploration Progress</h2>
+            <span className="world-progress-percentage">
+              {worldExplorationPercentage.toFixed(1)}%
+            </span>
+          </div>
+
+          <p className="world-progress-summary">
+            {visitedCountriesCount} of {totalWorldCountries} countries visited
+          </p>
+
+          <div
+            className="world-progress-track"
+            role="progressbar"
+            aria-label="World exploration progress"
+            aria-valuenow={visitedCountriesCount}
+            aria-valuemin={0}
+            aria-valuemax={totalWorldCountries}
+          >
+            <div
+              className="world-progress-fill"
+              style={{
+                width: `${Math.min(worldExplorationPercentage, 100)}%`,
               }}
+            />
+          </div>
+
+          <p className="world-progress-remaining">
+            🧭 {countriesRemainingCount} countries left to explore
+          </p>
+          <p className="world-progress-message">
+            {explorationMessage}
+          </p>
+          <div className="world-progress-milestone">
+            <p className="world-milestone-count">
+              🏅 {completedExplorationMilestones.length} of 5 exploration milestones completed
+            </p>
+            <div
+              className="world-milestone-indicators"
+              role="group"
+              aria-label={`Exploration milestones: ${completedExplorationMilestones.length} of 5 completed`}
             >
-              <div className="stat-icon">{stat.icon}</div>
-              <div>
-                <p className="stat-value">{stat.value}</p>
-                <p className="stat-label">{stat.label}</p>
-              </div>
-            </article>
-          ))}
+              {[10, 25, 50, 75, 100].map((milestone) => {
+                const isCompleted =
+                  completedExplorationMilestones.includes(milestone);
+                const isNextMilestone =
+                  !isCompleted && milestone === nextExplorationMilestone;
+                const milestoneCountryTarget = Math.ceil(
+                  (milestone / 100) * totalWorldCountries
+                );
+
+                return (
+                  <span
+                    key={milestone}
+                    className={`world-milestone-indicator ${
+                      isCompleted
+                        ? "is-completed"
+                        : isNextMilestone
+                          ? "is-next"
+                          : ""
+                    }`}
+                    aria-label={`${milestone}% milestone, ${milestoneCountryTarget} countries required, ${
+                      isCompleted
+                        ? "completed"
+                        : isNextMilestone
+                          ? "next milestone"
+                          : "upcoming"
+                    }`}
+                    title={`${milestone}% milestone — ${milestoneCountryTarget} countries required — ${
+                      isCompleted
+                        ? "Completed"
+                        : isNextMilestone
+                          ? `Next milestone — ${countriesForNextMilestone} countries remaining`
+                          : "Upcoming"
+                    }`}
+                  >
+                    <span aria-hidden="true">
+                      {isCompleted ? "✓" : `${milestone}%`}
+                    </span>
+
+                    {isNextMilestone && (
+                      <span className="world-milestone-next-label" aria-hidden="true">
+                        NEXT
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+            <div className="world-milestone-legend" aria-label="Milestone status legend">
+              <span>
+                <span className="world-milestone-legend-dot is-completed" />
+                Completed
+              </span>
+
+              <span>
+                <span className="world-milestone-legend-dot is-next" />
+                Next milestone
+              </span>
+
+              <span>
+                <span className="world-milestone-legend-dot is-upcoming" />
+                Upcoming
+              </span>
+            </div>
+            <p className="world-milestone-percentage">
+              Milestone progress: {nextMilestoneProgress.toFixed(1)}%
+            </p>
+            <div
+              className="world-progress-track"
+              role="progressbar"
+              aria-label={`Progress toward ${nextExplorationMilestone}% world exploration milestone: ${Math.min(visitedCountriesCount, nextMilestoneCountryTarget)} of ${nextMilestoneCountryTarget} countries visited`}
+              aria-describedby="world-milestone-country-target"
+              aria-valuenow={nextMilestoneProgress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="world-progress-fill"
+                style={{
+                  width: `${nextMilestoneProgress}%`,
+                }}
+              />
+            </div>
+            <p
+              id="world-milestone-country-target"
+              className="world-milestone-target"
+            >
+              {Math.min(visitedCountriesCount, nextMilestoneCountryTarget)} of{" "}
+              {nextMilestoneCountryTarget} countries visited
+            </p>
+            {countriesForNextMilestone > 0 ? (
+              <p>
+                🎯 Next milestone: {nextMilestoneCountryTarget} countries (
+                {nextExplorationMilestone}% of the world) —{" "}
+                {countriesForNextMilestone} more countries to visit
+              </p>
+            ) : (
+              <p>🏆 All world exploration milestones completed!</p>
+            )}
+            {latestCompletedExplorationMilestone > 0 && (
+              <p className="world-milestone-achievement">
+                🏆 Congratulations! You've explored at least{" "}
+                {latestCompletedExplorationMilestone}% of the world!
+              </p>
+            )}
+          </div>
+        </section>
+        <section className="stats-grid" aria-label="Travel statistics">
+          {stats.map((stat) => {
+            const isClickable = stat.label !== "Countries remaining";
+
+            return (
+              <article
+                className="stat-card"
+                key={stat.label}
+                role={isClickable ? "button" : undefined}
+                tabIndex={isClickable ? 0 : undefined}
+                onClick={
+                  isClickable
+                    ? () => setActivePage(stat.label)
+                    : undefined
+                }
+                onKeyDown={
+                  isClickable
+                    ? (event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setActivePage(stat.label);
+                        }
+                      }
+                    : undefined
+                }
+              >
+                <div className="stat-icon">{stat.icon}</div>
+                <div>
+                  <p className="stat-value">{stat.value}</p>
+                  <p className="stat-label">{stat.label}</p>
+                </div>
+              </article>
+            );
+          })}
         </section>
 
         <section className="dashboard-grid">
@@ -1201,7 +1418,7 @@ setTravelRecoveryLoading(true);
             </div>
 
             <WorldMap
-              countryStatuses={countryStatuses}              
+              countryStatuses={countryStatuses}
               onCountryStatusChange={async (countryCode, status) => {
                 const userId = session?.user.id;
 
@@ -1370,7 +1587,7 @@ setTravelRecoveryLoading(true);
         )}
 
         <footer className="footer">
-          <p>© {new Date().getFullYear()} {brand.name}. {brand.tagline}</p>
+          <p>© {copyrightYear} {brand.name}. {brand.tagline}</p>
           <p>Made for explorers everywhere 🌍</p>
         </footer>
           </>

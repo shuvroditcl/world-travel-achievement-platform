@@ -273,11 +273,17 @@ const geoUrl =
         </ComposableMap>
       </div>
       
-{hoveredCountry && (
+      {hoveredCountry && (
         <div
           className="country-tooltip"
           style={{
-            left: hoveredCountry.x + 15,
+            left: Math.max(
+              8,
+              Math.min(
+                hoveredCountry.x + 15,
+                window.innerWidth - 310
+              )
+            ),
             top: hoveredCountry.y + 15,
           }}
         >

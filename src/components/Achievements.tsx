@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Attraction = {
   id: string;
@@ -42,7 +42,7 @@ export default function Achievements({
     (item) => item.category === "UNESCO Heritage"
   ).length;
 
-  const achievements = [
+  const achievements = useMemo(() => [
     {
       id: "first-explorer",
       name: "First Explorer",
@@ -75,7 +75,7 @@ export default function Achievements({
       current: heritageAttractions,
       target: 5,
     },
-  ];
+  ], [visitedCountries, naturalAttractions, heritageAttractions]);
 
   const unlockedCount = achievements.filter(
     (item) => item.current >= item.target
@@ -129,7 +129,7 @@ export default function Achievements({
   }
 
   previousUnlocked.current = currentlyUnlocked;
-  }, [visitedCountries, naturalAttractions, heritageAttractions]);
+  }, [achievements]);
 
   return (
     <section className="achievements-section">
