@@ -913,7 +913,12 @@ setTravelRecoveryLoading(true);
     )}
       <header className="navbar">
         <a className="brand" href="#" aria-label={brand.name}>
-          <span className="brand-icon">◎</span>
+          <img
+            className="brand-icon"
+            src="/favicon.svg"
+            alt=""
+            aria-hidden="true"
+          />
           <span>{brand.name}</span>
         </a>
 
