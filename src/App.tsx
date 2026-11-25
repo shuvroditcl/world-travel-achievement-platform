@@ -697,6 +697,12 @@ setTravelRecoveryLoading(true);
 
     if (currentUserIdRef.current !== newUserId) {
       currentUserIdRef.current = newUserId;
+
+      // Navigate to My Journey after successful authentication.
+      if (newUserId) {
+        setActivePage("My Journey");
+      }
+
       pendingTravelDataRef.current = null;
       travelDataRevisionRef.current += 1;
 

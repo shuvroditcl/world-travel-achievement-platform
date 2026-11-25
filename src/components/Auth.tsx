@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 
 export default function Auth() {
-  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -70,18 +70,6 @@ export default function Auth() {
         <div className="auth-tabs">
           <button
             type="button"
-            className={mode === "signup" ? "active" : ""}
-            onClick={() => {
-              setMode("signup");
-              setError("");
-              setMessage("");
-            }}
-          >
-            Sign Up
-          </button>
-
-          <button
-            type="button"
             className={mode === "login" ? "active" : ""}
             onClick={() => {
               setMode("login");
@@ -90,6 +78,18 @@ export default function Auth() {
             }}
           >
             Login
+          </button>
+
+          <button
+            type="button"
+            className={mode === "signup" ? "active" : ""}
+            onClick={() => {
+              setMode("signup");
+              setError("");
+              setMessage("");
+            }}
+          >
+            Sign Up
           </button>
         </div>
 
