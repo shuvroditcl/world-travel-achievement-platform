@@ -1,6 +1,11 @@
 
 import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
+import {
+  MIN_PASSWORD_LENGTH,
+  isPasswordValid,
+  getPasswordRequirements,
+} from "../lib/passwordValidation";
 
 export default function Auth() {
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -9,6 +14,7 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const passwordRequirements = getPasswordRequirements(password);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -16,8 +22,10 @@ export default function Auth() {
     setError("");
     setMessage("");
 
-    if (password.length < 6) {
-      setError("Password must contain at least 6 characters.");
+    if (mode === "signup" && !isPasswordValid(password)) {
+      setError(
+        `Password must contain at least ${MIN_PASSWORD_LENGTH} characters, including an uppercase letter, a lowercase letter, a number and a special character.`
+      );
       return;
     }
 
@@ -113,12 +121,50 @@ export default function Auth() {
               mode === "signup" ? "new-password" : "current-password"
             }
             required
-            minLength={6}
+            minLength={
+              mode === "signup" ? MIN_PASSWORD_LENGTH : undefined
+            }
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Enter your password"
+            placeholder={
+              mode === "signup"
+                ? `At least ${MIN_PASSWORD_LENGTH} characters`
+                : "Enter your password"
+            }
           />
 
+          {mode === "signup" && (
+            <div className="auth-password-requirements">
+              <p className="auth-password-requirements-title">
+                Password requirements
+              </p>
+
+              <ul className="auth-password-requirements-list">
+                {passwordRequirements.map((requirement) => (
+                  <li
+                    key={requirement.id}
+                    className={`auth-password-requirement ${
+                      requirement.met ? "met" : "unmet"
+                    }`}
+                  >
+                    <span
+                      className="auth-password-requirement-icon"
+                      aria-hidden="true"
+                    >
+                      {requirement.met ? "\u2713" : "\u25CB"}
+                    </span>
+
+                    <span>
+                      {requirement.label}
+                      <span className="auth-sr-only">
+                        {requirement.met ? " (satisfied)" : " (not satisfied)"}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {error && (
             <p className="auth-error" role="alert">
               {error}

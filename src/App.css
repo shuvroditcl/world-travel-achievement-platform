@@ -1635,6 +1635,67 @@
   outline-offset: 1px;
 }
 
+/* Authentication password requirements */
+
+.auth-password-requirements {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.auth-password-requirements-title {
+  margin: 0 0 10px;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.auth-password-requirements-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.auth-password-requirement {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  transition: color 0.15s ease;
+}
+
+.auth-password-requirement.unmet {
+  color: #64748b;
+}
+
+.auth-password-requirement.met {
+  color: #15803d;
+}
+
+.auth-password-requirement-icon {
+  width: 16px;
+  flex-shrink: 0;
+  text-align: center;
+  font-weight: 700;
+}
+
+.auth-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .auth-submit {
   margin-top: 12px;
   padding: 14px;
